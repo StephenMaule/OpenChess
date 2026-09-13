@@ -1,0 +1,15 @@
+{
+  "name": "openchess",
+  "version": "1.0.0",
+  "description": "Open Chess App",
+  "license": "ISC",
+  "author": "Stephen Maule",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "workspaces": [
+	"packages/*"
+  ]
+}
