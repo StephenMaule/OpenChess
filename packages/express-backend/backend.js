@@ -1,4 +1,13 @@
 import express from "express";
+import dotenv from "dotenv";
+import mongoose from "mongoose";
+
+dotenv.config();
+
+const { MONGODB_URI } = process.env;
+
+mongoose.set("debug", true);
+mongoose.connect( MONGODB_URI + "users").catch((error) => console.log(error));
 
 const app = express();
 const port = 8000;
@@ -14,3 +23,5 @@ app.listen(port, () => {
 		'Open Chess is listening at http://localhost:${port}'
 	);
 });
+
+
