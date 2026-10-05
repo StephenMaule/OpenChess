@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+.board-page {
+	display: flex; /*Flex for responsive page sizeing*/
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	width: 100%; /*take entire width */
+	min-height: 100vh; /*take entire height*/
+	height: auto;
+	box-sizing: border-box;
+	gap: 16px;
+	background: #121212; /*dark background*/
+}
+
+.board-title {
+	margin-top: 2rem;
+	text-align: center;
+	color: white; /*contrast background*/
+}
+
+.new-game-button {
+	justify-content: center;
+	width: 128px;
+	height: 32px;
+	background: grey;
+	color: white;
+}
+
+.chess-board {
+	display: grid; /*Assign to be grid*/
+	/*set 8x8 grid with flexible size*/
+	grid-template-columns: repeat(8, 1fr);
+	grid-template-rows: repeat(8, 1fr);
+
+	width: 576px;
+	height: 576px;
+}
+
+.square {
+	display: flex;
+	width: 100%; /*stretch to max size given in grid*/
+	height: 100%;/*stretch to max size given in grid*/
+	justify-content: center; /*align squares centered*/
+	align-items:center; /*align to main page cross*/
+}
+
+/*Light subtype*/
+.square.light {
+	background: #ded7ca;
+}
+
+/*Dark subtype*/
+.square.dark {
+	background: #a8833d;
+}
