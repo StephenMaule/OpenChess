@@ -1,0 +1,29 @@
+
+
+.AccountPage {
+	width: 100%;
+	max-width: 700px;
+	padding: 24px;
+	color: white;
+	background: #393939;
+	box-sizing: border-box;
+}
+
+.AccountTable {
+	width: 100%;
+	border-collapse: collapse;
+	background: #252525;
+}
+
+.AccountTable th, td {
+	padding: 12px;
+	border-bottom: 1px solid #555;
+	text-align: left;
+}
+
+.AccountTable th {
+	width: 40%;
+	color: #ccc;
+	background: #303030;
+}
+

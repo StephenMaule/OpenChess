@@ -1,0 +1,26 @@
+
+.HelpGrid {
+	display: grid;
+	padding: 32px;
+	min-height: 100vh;
+	align-content: start;
+	grid-template-columns: 1fr;
+	grid-template-rows: auto auto;
+
+}
+
+.HelpPageText {
+	color: white; /*For now, background dark?*/
+	text-align: center;
+	font-size: 1em; /*1 * 16 = 16`px*/
+	font-family: "Times New Roman", Times, serif;
+}
+
+.HelpPageHeader {
+	padding: 32px;
+	color: white;
+	font-size: 2em; /*2 * 16 = 32px*/
+	text-align: center;
+	text-decoration-line: underline;
+	font-family: "Times New Roman", Times, serif;
+}

@@ -1,0 +1,33 @@
+
+
+.LeaderboardPage {
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
+	padding: 10px;
+	margin-top: 64px;
+	color: white;
+	background: #393939;
+}
+
+.leaderboardHeader {
+	text-align: center;
+	margin-bottom: 32px;
+}
+
+.LeaderboardList {
+	width: 100%;
+	max-width: 500px;
+	margin: 0 auto;
+}
+
+.LeaderboardRow {
+	display: grid;
+	grid-template-columns: 64px 2fr 1fr;
+	gap: 16px;
+	padding: 12px;
+	margin-bottom: 8px;
+	background: #252525;
+	border-radius: 4px;
+}
+
