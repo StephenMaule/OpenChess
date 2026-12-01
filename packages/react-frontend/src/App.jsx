@@ -21,7 +21,7 @@ function App() {
 				return;
 
 			try{
-				const response = await fetch(`${BACKEND_URL}/api/validate`,https: 
+				const response = await fetch(`${BACKEND_URL}/api/validate`, /* https:*/ 
 					{
 						headers: {Authorization: `Bearer ${token}`},
 					});
