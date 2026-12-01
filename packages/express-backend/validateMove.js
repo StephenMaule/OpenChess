@@ -128,6 +128,10 @@ function inRange(piece, fromIdx, toIdx, oldGame){
 
 }
 
+function castle() {
+
+}
+
 //General Rules:
 //Only 2 squares can change (UNLESS MOVE IS SPECIAL LIKE en Passant or Castling)
 //1 change must be a piece square -> empty square change (as we are moving a piece)
@@ -167,8 +171,8 @@ function validateMove(oldState, newState){
 	let changes = [];
 
 	//should be one change so 2 squares different on normal move
-	//3 changes for en passant
-	//4 for castling
+	//3 changes for en passant (pawn moves from square, moves into square, and removes pawn from a different square)
+	//4 for castling (king moves from inital pos, king moves into square infront of rook, rook leaves square, rook enters square now behind the king)
 	for(let i = 0; i < 64; i++){
 		if(oldGame[i] !== newGame[i]){ //if there is a change log it
 			changes.push(i);//store index of change
@@ -180,10 +184,17 @@ function validateMove(oldState, newState){
 	}
 	else if(changes.length === 3){
 		//en passant
+		// capturing pawn must move exactly 3 ranks ahead of start
+		// captured pawn must move exactly 2 ranks in ONE turn (starting 2 advancement)
+		// capture must be done after captured pawn makes its 2 square move or en passant is no longer possible
+
 		return false;// for now
 	}	
 	else if(changes.length === 4){
 		//castle
+		//check havent used or moved pieces
+		//check path open
+		//go
 		return false;// for now
 	}
 	else{

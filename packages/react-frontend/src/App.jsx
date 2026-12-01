@@ -8,8 +8,36 @@ import LeaderboardPage from "./LeaderboardPage.jsx"
 import AccountPage from "./AccountPage.jsx"
 import HelpPage from "./HelpPage.jsx"
 
+import LogSign from "./logSign.jsx"
+
 function App() {
 	const [activePage, setActivePage] = useState("home");
+	const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+	useEffect(() => {
+		const validateLog = async() => {
+			const token = localStorage.getItem("auth_token");
+			if(!token)
+				return;
+
+			try{
+				const response = await fetch("http://localhost:8080/api/validate", 
+					{
+						headers: {Authorization: `Bearer ${token}`},
+					});
+				if(response.ok)
+					setIsLoggedIn(true);
+				else
+					localStorage.removeItem("auth_token");
+
+			}
+			catch {
+				localStorage.removeItem("auth_token");
+			}
+		};
+	validateLog();
+	}, []);
+
 
 	return (
 		<div className="AppGrid">
@@ -29,6 +57,7 @@ function App() {
 				{activePage === "account" && <AccountPage />}
 				{activePage === "help" && <HelpPage />}
 			</div>
+		{!isLoggedIn && <LogSign onAuthenticated={()=> setIsLoggedIn(true)} />}
 		</div>
 	);
 }

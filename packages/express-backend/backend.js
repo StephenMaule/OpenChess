@@ -3,25 +3,24 @@ import express from "express";
 import pg from 'pg'
 import cors from "cors";
 import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken"
 import './validateMove.js'
 
-//console.log(process.env.CONNECTION_URL);
 const port = 8080;
 
+const JWT_SECRET = process.env.JWT_SECRET;
 
-const conStr = "postgresql://postgres:OpenChess73@localhost:5432/OpenChessDB";
+const conStr = process.env.CONNECTION_URL;
 const { Pool } = pg;
 const pool = new Pool({
 	connectionString: conStr,
 });
 
-//connectionString:/*process.env.CONNECTION_URL,*/
 const app = express();
 
-//app.use(cors({origin: "http://localhost:5173",}));
+app.use(express.json());
 app.use(cors());
 
-app.use(express.json());
 
 app.put("/api/updateGame", async (req, res) => {
 	try{
@@ -65,6 +64,28 @@ app.put("/api/updateGame", async (req, res) => {
 
 });
 
+app.get("/api/getGame", async (req, res) => {
+	try {
+
+	const gameid = req.body;
+	const query = `SELECT * FROM "gamestate" WHERE "gameid" = ${gameid}`;
+	const { rows } = await pool.query(query);
+	
+	if (rows.length === 0) {
+  		return res.status(404).json({ error: "Game was not found" });
+	}
+
+	return res.json({
+		success: true,
+		data: rows
+	});
+	}
+	catch (err) {
+   	 console.error(err);
+    	 res.status(500).json({ error: 'Game Request Failed!' });
+  	}
+});
+
 app.get("/api/newGame", async (req, res) => {
 	try {
 
@@ -97,8 +118,8 @@ app.get("/api/users", async (req, res) => {
 		}
 
 		return res.json({
-			success:true
-			data:ret
+			success: true,
+			data: ret
 		});
 	}
 	catch(err) {
@@ -114,11 +135,11 @@ app.get("/api/user_stats", async (req, res) => {
 		const ret = await pool.query(query);
 
 		if(ret.length === 0){
-			return res.status.(404).json({ error: 'User Stats Not Found!' });
+			return res.status(404).json({ error: 'User Stats Not Found!' });
 		}
 		
 		return res.json({
-			success: true
+			success: true,
 			data: ret
 		})
 	}
@@ -129,39 +150,115 @@ app.get("/api/user_stats", async (req, res) => {
 	}
 });
 
-api.post("/api/adduser", async (req, res) =>
+app.post("/api/adduser", async (req, res) => {
 	try {
 		//user will need to provide a username, a password, and an email
 		const { username, password, email } = req.body;
 
 		//ONLY TIME PASSWORD SHOULD BE HASHED IS BEFORE ITS HASHED IN THIS FUNC
 		const passHash = await bcrypt.hash(password, 12);
-		const formatedEmail = email.trim().tolower(); //format
+		const formatedEmail = email.trim().toLowerCase(); //format
 
-		const publicQuery = `INSERT INTO "users" (user_id, username, created_at) VALUES (DEFUALT,  ${username}, DEFUALT ) RETURNING "user_id"`;
+		const publicQuery = `INSERT INTO users (username)
+		VALUES ($1) RETURNING user_id, username`;
 		
-		const user_id = pool.query(publicQuery);
-		if(user_id.length === 0){
+		const users = await pool.query(publicQuery, [username]);
+		const user = users.rows[0];
+		if(!user){
 			return res.status(404).json({ error: 'User Add Failed!'});
 		}
 
-		const privateQuery = `INSERT INTO "private_user_info" (user_id, email, password_hash) VALUES (${user_id},  ${formatedEmail}, ${passHash})`;
+		const privateQuery = `INSERT INTO private_user_info (user_id, email, password_hash) VALUES ($1, $2, $3)`;
+		
 
+		const privateResponse = await pool.query(privateQuery, [user.user_id, formatedEmail, passHash]);
 
-		const privateResponse = pool.query(privateQuery);
 		if(privateResponse.length === 0){
 			return res.status(404).json({ error: 'User Add Failed!'});
 		}
+		
+		const token = jwt.sign(
+			{id: user.user_id, username: user.username},
+			JWT_SECRET,
+			{expiresIn: "1h"}
+		);
 
-		return res.json({ 
-			success: true
-			data: 'User Created!'
+		return res.status(201).json({ 
+			token,
+			user: {
+				id: user.user_id,
+				username: user.username
+			},
 		});
 
 	}
 	catch (err){
 		console.error(err);
 		res.status(500).json({ error: 'Add User Request Failed!'});
+	}
+});
+
+
+app.get("/api/getLeaderboard", async (req, res) => {
+	try{
+		 const leaderboardQuery = `SELECT 10 FROM "user_stats" VALUES ()`
+	}
+	catch (err) {
+		console.error(err);
+		res.status(500).json({errpr: 'Get Leaderboard failed!'});
+	}
+
+});
+
+app.post("/api/login", (req, res) => {
+        try {
+		//get the submitted username and password
+	        const {username, password} = req.body;
+	
+	        const findUserQuery = `SELECT 1 FROM "users" WHERE "username" = ${username}`;
+	
+       		const user = pool.query(findUserQuery);
+		if(user.length === 0){
+			return res.status(401).json({ error: 'Invalid Credentials'});
+		}
+
+		bcrypt.compare(password, user.password, (err, isMatch) => {
+			if(isMatch) {
+				//limiting JWT tokens to 1 hour
+				const token = jwt.sign({ id: user.user_id, username: user.username}, JWT_SECRET, {expiresIn: '1h'});
+				return res.json({token});
+			}
+			else {
+				return res.status(401).json({error: 'Invalid Credentials'})
+			}
+		});
+	}
+	catch (err) {
+		console.error(err);
+		return res.status(500).json({ error:'Error logging in!'});
+	}
+
+});
+
+app.get("/api/Validate", (req, res) => {
+	try{
+		const token = req.header('Authorization').replace('Bearer ', '');
+
+		if(!token) {
+			return res.status(401).json({ error: 'No User Token Provided' });
+		}
+		
+		try{
+			const decoded = jwt.verify(token, JWT_SECRET);
+			res.json({user: {id : decoded.id, username: decoded.username}});
+		}
+		catch (er) {
+			res.status(401).json({error: 'Invalid Token!'});
+		}
+	}
+	catch (err) {
+		console.error(err);
+		return res.status(500).json({error: 'Error Validating User!'});
 	}
 });
 

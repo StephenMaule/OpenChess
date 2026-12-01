@@ -8,19 +8,41 @@ import Board from './Board'
 function PlayPage() {
 	const [boardState, setBoardState] = useState(null); //empty container persistant state
 
-	const handleMove = (piece, targSquare) => {
-		setBoardState((prevBoard) => {
-			const newBoard = Uint8Array.from(prevBoard);
+	const handleMove = async (piece, targSquare) => {
+		
+		const gameUpdate = await fetch("http://localhost:8080/api/updateGame",
+			{
+				method: 'PUT',
+				headers: {
+					'Content-Type': 'application/json',
+				},
+				body: JSON.stringify({ gameid: name})
+			});
+		if(gameUpdate.ok){
 
-			for(let square in newBoard) {
-				if(newBoard[square] === piece) {
-					newBoard[square] = 255;
+		
+
+		const gameCheck = await fetch("gttp://localhost:8080/api/getGame");
+
+		if(gameCheck.ok){
+			const newGame = await gameCheck.json();
+			setBoardState(Uint8Array.from(newGame.data[0].state.data));
+			/*
+			setBoardState((prevBoard) => {
+				const newBoard = Uint8Array.from(prevBoard);
+
+				for(let square in newBoard) {
+					if(newBoard[square] === piece) {
+						newBoard[square] = 255;
+					}
 				}
-			}
+	
+				newBoard[targSquare] = piece;
+				return newBoard;
+			});*/
+		}
+		}
 
-			newBoard[targSquare] = piece;
-			return newBoard;
-		});
 	};
 
 	const getNewGame = async () => {
