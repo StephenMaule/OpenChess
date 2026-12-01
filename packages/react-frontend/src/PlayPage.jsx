@@ -10,7 +10,7 @@ function PlayPage() {
 
 	const handleMove = async (piece, targSquare) => {
 		
-		const gameUpdate = await fetch("http://localhost:8080/api/updateGame",
+		const gameUpdate = await fetch(`${BACKEND_URL}/api/updateGame`,
 			{
 				method: 'PUT',
 				headers: {
@@ -22,7 +22,7 @@ function PlayPage() {
 
 		
 
-		const gameCheck = await fetch("gttp://localhost:8080/api/getGame");
+		const gameCheck = await fetch(`${BACKEND_URL}/api/getGame`);
 
 		if(gameCheck.ok){
 			const newGame = await gameCheck.json();
@@ -46,7 +46,7 @@ function PlayPage() {
 	};
 
 	const getNewGame = async () => {
-		const promise = await fetch("http://localhost:8080/api/newGame");
+		const promise = await fetch(`${BACKEND_URL}/api/newGame`);
 
 
 		if(promise.ok){

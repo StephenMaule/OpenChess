@@ -1,7 +1,7 @@
 import { useState } from "react";
 import "./logSign.css";
 
-const API_URL = "http://localhost:8080/api";
+const API_URL = BACKEND_URL;
 
 function LogSign({ onAuthenticated }) {
 	const [username, setUsername] = useState("");
