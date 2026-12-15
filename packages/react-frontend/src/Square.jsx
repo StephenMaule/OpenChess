@@ -9,7 +9,12 @@ function Square({row, col, squareId,  onDrop, children}) {
 
 	const dropEvent = (evt) => {
 		evt.preventDefault();
-		const pieceType = Number(evt.dataTransfer.getData("text/plain"));
+
+		const rawPiece = evt.dataTransfer.getData("text/plain");
+		const pieceType = Number(rawPiece);
+
+		console.log("Dropped:", {rawPiece,pieceType,squareId,});
+
 		onDrop(pieceType, squareId);
 	};
 

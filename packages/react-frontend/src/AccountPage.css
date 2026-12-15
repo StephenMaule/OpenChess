@@ -13,6 +13,7 @@
 	width: 100%;
 	border-collapse: collapse;
 	background: #252525;
+	color: white
 }
 
 .AccountTable th, td {

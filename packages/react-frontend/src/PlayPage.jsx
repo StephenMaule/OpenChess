@@ -1,73 +1,317 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState } from "react";
 
-import "./PlayPage.css"
-import './Board.css'
+import "./PlayPage.css";
+import "./Board.css";
 
-import Board from './Board'
+import Board from "./Board";
+
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL ?? "http://localhost:8080";
+
+const EMPTY = 255;
+
+//obtains user id from their JWT token to determine player turn
+function getCurrentUserId() {
+	try {
+		const token = localStorage.getItem("auth_token");
+
+		if (!token) return null;
+
+		//select payload and format to regular base 64
+		const encodedPayload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+
+		return Number(JSON.parse(atob(encodedPayload)).id);
+  	}
+	catch {
+    		return null;
+  	}
+}
 
 function PlayPage() {
-	const [boardState, setBoardState] = useState(null); //empty container persistant state
+	const [boardState, setBoardState] = useState(null);
+	const [message, setMessage] = useState("Loading game...");
+	const [gameId, setGameId] = useState(null);
+	const [games, setGames] = useState([]);
+	const [game, setGame] = useState(null);
+	const [peripheralToken, setPeripheralToken] = useState("");
 
-	const handleMove = async (piece, targSquare) => {
-		
-		const gameUpdate = await fetch(`${BACKEND_URL}/api/updateGame`,
-			{
-				method: 'PUT',
-				headers: {
-					'Content-Type': 'application/json',
-				},
-				body: JSON.stringify({ gameid: name})
-			});
-		if(gameUpdate.ok){
-
-		
-
-		const gameCheck = await fetch(`${BACKEND_URL}/api/getGame`);
-
-		if(gameCheck.ok){
-			const newGame = await gameCheck.json();
-			setBoardState(Uint8Array.from(newGame.data[0].state.data));
-			/*
-			setBoardState((prevBoard) => {
-				const newBoard = Uint8Array.from(prevBoard);
-
-				for(let square in newBoard) {
-					if(newBoard[square] === piece) {
-						newBoard[square] = 255;
-					}
-				}
+	const currentUserId = getCurrentUserId();
 	
-				newBoard[targSquare] = piece;
-				return newBoard;
-			});*/
-		}
-		}
+	const isMyTurn = game?.status === "in_progress" && Number(game?.turn_player_id) === currentUserId;
+	
+	const myColor = Number(game?.player1id) === currentUserId ? "White" : "Black";
 
+	//loads the in progress games from the DB
+	const loadMyGames = async () => {
+  		const token = localStorage.getItem("auth_token");
+
+		try {
+			const response = await fetch(`${BACKEND_URL}/api/games`, {
+			headers: {Authorization: `Bearer ${token}`,},});
+
+		    	const result = await response.json();
+
+		if (!response.ok) {
+			setMessage(result.error ?? "Could not load your games.");
+			return;
+		}
+	
+		setGames(result.data);
+		} 
+		catch (err) {
+			console.error("Could not load games:", err);
+			setMessage("Could not load your games.");
+		}
 	};
 
-	const getNewGame = async () => {
-		const promise = await fetch(`${BACKEND_URL}/api/newGame`);
+	//creates a new game in the DB between 2 users
+	const createGame = async () => {
+		const opponentUsername = window.prompt("Opponent username:");
 
+		if (!opponentUsername) return;
+	
+		const token = localStorage.getItem("auth_token");
+	
+		const response = await fetch(`${BACKEND_URL}/api/games`, {
+			method: "POST",
+			headers: {
+				"Content-Type": "application/json",
+				Authorization: `Bearer ${token}`,
+			},
+			body: JSON.stringify({ opponentUsername }),
+		});
+	
+		const result = await response.json();
+	
+		if (!response.ok) {
+			setMessage(result.error ?? "Could not create game.");
+			return;
+		}
+		
+		//set game in question to this one
+		setGameId(result.data.gameid);
+		//set the game state
+		setGame(result.data);
+		//set the board state
+		setBoardState(Uint8Array.from(result.data.state.data));
+		setMessage(`Game #${result.data.gameid} created. White moves first.`);
+	};
 
-		if(promise.ok){
-			const newGame = await promise.json();
-			setBoardState(Uint8Array.from(newGame.data[0].state.data));
+	//loads a game from the list of currently in progress games for this user
+	const loadGame = async (id = gameId) => {
+		try {
+			const response = await fetch(`${BACKEND_URL}/api/getGame/${id}`,
+ 			 {
+  			  headers: {Authorization: `Bearer ${localStorage.getItem("auth_token")}`,},
+			 });
+
+			const game = await response.json();
+			if (!response.ok) {
+				setMessage(game.error ?? "Could not load game.");
+				return;
+			}
+
+			if (game.data.status === "completed") {
+				setMessage(`Checkmate! Player ${game.data.winnerid} won.`);
+			} else if (game.data.status === "draw") {
+				setMessage("Draw by stalemate.");
+			} else {
+ 				setMessage("Drag a piece to make a move.");
+			}
+
+		//set up the game record in DB
+		setGame(game.data);
+		//sets the actual board state in DB
+		setBoardState(Uint8Array.from(game.data.state.data));
+
+		} catch {
+		setMessage("Could not connect to the backend.");
 		}
 	};
 
-	useEffect(() => { getNewGame();}, []);
+	const openGame = (id) => {
+		setGameId(Number(id));
+	};
+
+	//handles the move action when a player drags a piece
+	const handleMove = async (piece, targSquare) => {
+		//check if the game is still going
+		if (!game || game.status !== "in_progress") {
+			setMessage("This game has already ended.");
+			return;
+		}
+		
+		//check if its this users turn
+		if (!isMyTurn) {
+			setMessage("It is your opponent's turn.");
+			return;
+		}
+
+		if (!boardState) return;
+
+		// Every piece has a unique ID, so find its current square
+		const fromSquare = boardState.indexOf(piece);
+	
+		if (fromSquare === -1) {
+			setMessage("That piece was not found.");
+			return;
+		}
+	
+		// Build the frontends proposed next board state
+		const proposedBoard = Uint8Array.from(boardState);
+	
+		proposedBoard[fromSquare] = EMPTY;
+		proposedBoard[targSquare] = piece;
+	
+		try {
+			//send proposed state to backend with auth
+			const response = await fetch(`${BACKEND_URL}/api/updateGame`, {
+				method: "PUT",
+				headers: {
+				  "Content-Type": "application/json",
+			  	Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+				},
+			body: JSON.stringify({
+				gameid: gameId,
+				newMoveData: Array.from(proposedBoard),
+			}), });
+			
+			const result = await response.json();
+	
+			if (!response.ok) {
+				setMessage(result.error ?? "Move rejected.");
+				return;	
+			}
+	
+			//check win state from backend
+			if (result.data.status === "completed") {
+				setMessage(`Checkmate! Player ${result.data.winnerid} won.`);
+			} else if (result.data.status === "draw") {
+				setMessage("Draw by stalemate.");
+			} else {
+				setMessage("Drag a piece to make a move.");
+			}
+
+			//set game state
+			setGame(result.data);
+			//set board state
+			setBoardState(Uint8Array.from(result.data.state.data));
+		}
+		catch (err) {
+			console.error("Move submission failed:", err);
+  			setMessage(`Could not submit move: ${err.message}`);
+		}
+		};
+
+		//this is how the JWT tokens for peripherals are generated
+		const generatePeripheralToken = async () => {
+ 			const response = await fetch(`${BACKEND_URL}/api/peripheral-tokens`,
+    			{
+      				method: "POST",
+     		 		headers: {
+        			"Content-Type": "application/json",
+        			Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+      			},
+      				body: JSON.stringify({
+        			deviceName: "ESP32 Chess Board",
+    		  		}),
+    			});
+		
+		  	const result = await response.json();
+
+		  	if (!response.ok) {
+		  		alert(result.error ?? "Could not generate token.");
+		  		return;
+		  	}
+
+			setPeripheralToken(result.token);
+		};
+
+		// Load the user's game list once when PlayPage opens.
+		useEffect(() => {
+  		loadMyGames();
+		}, []);
+
+		// Refresh the selected game's board every 2 seconds.
+		useEffect(() => {
+			if (!gameId) return;
+
+  			loadGame(gameId);
+
+  			const pollId = setInterval(() => { loadGame(gameId); }, 2000);
+
+ 		 	return () => clearInterval(pollId);
+		}, [gameId]);
 
 	return (
-		<div className="board-page"> 
-			<h1 className="board-title"> 
-				Chess
-			</h1>
-			<Board boardState={boardState} onMove={handleMove}/>
-			<button className="new-game-button" onClick={getNewGame}>
-				New Game
-			</button>
-		</div>
+  		<div className="board-page">
+    		{!gameId ? (
+      		<section className="my-games">
+        	<h1 className="board-title">My Games</h1>
+
+        	<p>{message}</p>
+	
+	        {games.length === 0 ? (<p>You have no games yet.</p>) : (
+	          <div>
+	            {games.map((game) => (
+	              <button
+	                key={game.gameid}
+	                className="new-game-button"
+	                onClick={() => openGame(game.gameid)}>
+	                Open Game #{game.gameid} — {game.status}
+	              </button>
+	            ))}
+	          </div>
+	        )}
+	
+	        <button className="new-game-button" onClick={createGame}>
+	          Start New Game
+	        </button>
+	
+		<button className="new-game-button" onClick={generatePeripheralToken}>
+		  Generate Peripheral Token
+		</button>
+			
+		{peripheralToken && (
+		  <textarea
+		    readOnly
+		    value={peripheralToken}
+		    rows="5"
+		    style={{ width: "100%", marginTop: "12px" }}
+		  />
+		)}
+	
+	      </section>
+	    ) : (
+      	<section>
+      	  <h1 className="board-title">
+      	    Chess — Game #{gameId}
+      	  </h1>
+	
+	        <p>{message}</p>
+		<p>
+	  {game?.status === "completed" ? "Game complete." : game?.status === "draw" ? "Game ended in a draw." : isMyTurn
+	        ? `Your turn — you are ${myColor}.` : `Opponent's turn — you are ${myColor}.`}
+		</p>
+	        <Board
+	          boardState={boardState}
+	          onMove={handleMove}
+	        />
+	
+	        <button
+	          className="new-game-button"
+	          onClick={() => {
+	            setGameId(null);
+	            setBoardState(null);
+	            setMessage("Choose a game or start a new one.");
+	            loadMyGames();
+	          }}
+	        >
+	          Back to My Games
+	        </button>
+	      </section>
+	    )}
+	  </div>
 	);
 }
 
-export default PlayPage
+export default PlayPage;

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import "./logSign.css";
 
-const API_URL = BACKEND_URL;
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL ?? "http://localhost:8080";
 
 function LogSign({ onAuthenticated }) {
 	const [username, setUsername] = useState("");
@@ -17,7 +17,7 @@ function LogSign({ onAuthenticated }) {
 		setIsSubmitting(true);
 
 		try {
-			const response = await fetch(`${API_URL}/${mode === "login" ? "login" : "adduser"}`, {
+			const response = await fetch(`${BACKEND_URL}/api/${mode === "login" ? "login" : "adduser"}`,{
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify( mode === "login" ? { username, password } : {username, email, password }),
