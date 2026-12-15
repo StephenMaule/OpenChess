@@ -1,0 +1,171 @@
+.PlayPage {
+  width: 100%;
+  max-width: 700px;
+  margin: 24px auto;
+  padding: 24px;
+  color: #f5f5f5;
+  background: #393939;
+  border-radius: 10px;
+  box-sizing: border-box;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.PlayHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.PlayHeader h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  color: #ffffff;
+}
+
+.PlaySubtitle {
+  margin: 0 0 18px 0;
+  color: #cccccc;
+  font-size: 0.95rem;
+}
+
+/* Inner dark cards matching #252525 table background */
+.PlayCard {
+  background: #252525;
+  border: 1px solid #3f3f3f;
+  border-radius: 8px;
+  padding: 18px;
+  margin-bottom: 16px;
+}
+
+.PlayCard:last-child {
+  margin-bottom: 0;
+}
+
+.PlayCard h2 {
+  margin: 0 0 12px 0;
+  font-size: 1.1rem;
+  color: #ffffff;
+}
+
+.MutedText {
+  margin: 0;
+  color: #aaaaaa;
+  font-size: 0.95rem;
+}
+
+/* Latest Live Game Row */
+.LiveGameRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: #2e2e2e;
+  padding: 12px 16px;
+  border-radius: 6px;
+}
+
+.LiveGameInfo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.GameTitle {
+  font-weight: 600;
+  font-size: 1rem;
+  color: #ffffff;
+}
+
+.GameBadge {
+  background: #1b1b1b;
+  color: #d4d4d4;
+  border: 1px solid #555;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+}
+
+/* Active Match View */
+.MatchStatusBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: #252525;
+  border: 1px solid #3f3f3f;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 18px;
+}
+
+.TurnIndicator {
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.StatusMessage {
+  color: #cccccc;
+  font-size: 0.9rem;
+}
+
+.BoardWrapper {
+  display: flex;
+  justify-content: center;
+  background: #252525;
+  border: 1px solid #3f3f3f;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+/* Buttons matching #6b6b6b rounded style */
+.PlayPage .PlayBtn {
+  padding: 9px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #6b6b6b;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.PlayPage .PlayBtn:hover {
+  background: #575757;
+}
+
+.PlayPage .PlayBtnSecondary {
+  background: #4a4a4a;
+}
+
+.PlayPage .PlayBtnSecondary:hover {
+  background: #3d3d3d;
+}
+
+/* Peripheral Token Output */
+.TokenBox {
+  margin-top: 14px;
+}
+
+.TokenWarning {
+  margin: 0 0 8px 0;
+  font-size: 0.88rem;
+  color: #cccccc;
+}
+
+.TokenOutput {
+  width: 100%;
+  padding: 10px;
+  background: #1b1b1b;
+  color: #e5e5e5;
+  border: 1px solid #555;
+  border-radius: 6px;
+  font-family: monospace;
+  font-size: 0.85rem;
+  resize: none;
+  box-sizing: border-box;
+}
+

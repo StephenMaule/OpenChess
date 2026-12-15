@@ -20,11 +20,21 @@
 	padding: 12px;
 	border-bottom: 1px solid #555;
 	text-align: left;
+	color: white
 }
 
 .AccountTable th {
 	width: 40%;
-	color: #ccc;
+	color: white;
 	background: #303030;
 }
 
+.AccountPage button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;     
+  background-color: #6b6b6b;
+  color: #ffffff;
+  font-weight: 500;
+  cursor: pointer;
+}

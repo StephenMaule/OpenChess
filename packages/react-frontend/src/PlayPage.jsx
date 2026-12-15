@@ -1,12 +1,9 @@
 import React, { useEffect, useState } from "react";
-
 import "./PlayPage.css";
 import "./Board.css";
-
 import Board from "./Board";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL ?? "http://localhost:8080";
-
 const EMPTY = 255;
 
 //obtains user id from their JWT token to determine player turn
@@ -40,6 +37,11 @@ function PlayPage() {
 	
 	const myColor = Number(game?.player1id) === currentUserId ? "White" : "Black";
 
+	const liveGames = games.filter((g) => g.status === "in_progress");
+	const latestLiveGame = liveGames.length > 0 ? 
+		[...liveGames].sort((a,b) => Number(b.gameid) - Number(a.gameid))[0]
+		: null;
+
 	//loads the in progress games from the DB
 	const loadMyGames = async () => {
   		const token = localStorage.getItem("auth_token");
@@ -55,7 +57,7 @@ function PlayPage() {
 			return;
 		}
 	
-		setGames(result.data);
+		setGames(result.data ?? []);
 		} 
 		catch (err) {
 			console.error("Could not load games:", err);
@@ -200,118 +202,142 @@ function PlayPage() {
 			console.error("Move submission failed:", err);
   			setMessage(`Could not submit move: ${err.message}`);
 		}
-		};
+	};
 
-		//this is how the JWT tokens for peripherals are generated
-		const generatePeripheralToken = async () => {
- 			const response = await fetch(`${BACKEND_URL}/api/peripheral-tokens`,
-    			{
-      				method: "POST",
-     		 		headers: {
-        			"Content-Type": "application/json",
-        			Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-      			},
-      				body: JSON.stringify({
-        			deviceName: "ESP32 Chess Board",
-    		  		}),
-    			});
-		
-		  	const result = await response.json();
+	//this is how the JWT tokens for peripherals are generated
+	const generatePeripheralToken = async () => {
+ 		const response = await fetch(`${BACKEND_URL}/api/peripheral-tokens`,
+    		{
+      			method: "POST",
+     	 		headers: {
+        		"Content-Type": "application/json",
+        		Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+      		},
+      			body: JSON.stringify({
+        		deviceName: "ESP32 Chess Board",
+    	  		}),
+    		});
+	
+	  const result = await response.json();
+	  	if (!response.ok) {
+	  		alert(result.error ?? "Could not generate token.");
+	  		return;
+		}
+		setPeripheralToken(result.token);
+	};
 
-		  	if (!response.ok) {
-		  		alert(result.error ?? "Could not generate token.");
-		  		return;
-		  	}
-
-			setPeripheralToken(result.token);
-		};
-
-		// Load the user's game list once when PlayPage opens.
-		useEffect(() => {
-  		loadMyGames();
-		}, []);
-
+	// Load the user's game list once when PlayPage opens.
+	useEffect(() => {
+  	loadMyGames();
+	}, []);
 		// Refresh the selected game's board every 2 seconds.
-		useEffect(() => {
-			if (!gameId) return;
+	useEffect(() => {
+		if (!gameId) return;
 
-  			loadGame(gameId);
+		loadGame(gameId);
 
-  			const pollId = setInterval(() => { loadGame(gameId); }, 2000);
+  		const pollId = setInterval(() => { loadGame(gameId); }, 2000);
 
- 		 	return () => clearInterval(pollId);
-		}, [gameId]);
+ 	 	return () => clearInterval(pollId);
+	}, [gameId]);
 
-	return (
-  		<div className="board-page">
-    		{!gameId ? (
-      		<section className="my-games">
-        	<h1 className="board-title">My Games</h1>
+  return (
+    <div className="PlayPage">
+      {!gameId ? (
+        <section className="PlayLobby">
+          <div className="PlayHeader">
+            <h1>Play Chess</h1>
+            <button type="button" className="PlayBtn" onClick={createGame}>
+              + Start New Game
+            </button>
+          </div>
 
-        	<p>{message}</p>
-	
-	        {games.length === 0 ? (<p>You have no games yet.</p>) : (
-	          <div>
-	            {games.map((game) => (
-	              <button
-	                key={game.gameid}
-	                className="new-game-button"
-	                onClick={() => openGame(game.gameid)}>
-	                Open Game #{game.gameid} — {game.status}
-	              </button>
-	            ))}
-	          </div>
-	        )}
-	
-	        <button className="new-game-button" onClick={createGame}>
-	          Start New Game
-	        </button>
-	
-		<button className="new-game-button" onClick={generatePeripheralToken}>
-		  Generate Peripheral Token
-		</button>
-			
-		{peripheralToken && (
-		  <textarea
-		    readOnly
-		    value={peripheralToken}
-		    rows="5"
-		    style={{ width: "100%", marginTop: "12px" }}
-		  />
-		)}
-	
-	      </section>
-	    ) : (
-      	<section>
-      	  <h1 className="board-title">
-      	    Chess — Game #{gameId}
-      	  </h1>
-	
-	        <p>{message}</p>
-		<p>
-	  {game?.status === "completed" ? "Game complete." : game?.status === "draw" ? "Game ended in a draw." : isMyTurn
-	        ? `Your turn — you are ${myColor}.` : `Opponent's turn — you are ${myColor}.`}
-		</p>
-	        <Board
-	          boardState={boardState}
-	          onMove={handleMove}
-	        />
-	
-	        <button
-	          className="new-game-button"
-	          onClick={() => {
-	            setGameId(null);
-	            setBoardState(null);
-	            setMessage("Choose a game or start a new one.");
-	            loadMyGames();
-	          }}
-	        >
-	          Back to My Games
-	        </button>
-	      </section>
-	    )}
-	  </div>
-	);
+          <p className="PlaySubtitle">{message}</p>
+
+          <div className="PlayCard">
+            <h2>Latest Live Game</h2>
+            {!latestLiveGame ? (
+              <p className="MutedText">No active games in progress.</p>
+            ) : (
+              <div className="LiveGameRow">
+                <div className="LiveGameInfo">
+                  <span className="GameTitle">Game #{latestLiveGame.gameid}</span>
+                  <span className="GameBadge">In Progress</span>
+                </div>
+                <button
+                  type="button"
+                  className="PlayBtn"
+                  onClick={() => openGame(latestLiveGame.gameid)}
+                >
+                  Resume Game
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="PlayCard">
+            <h2>Peripheral Access</h2>
+            <button
+              type="button"
+              className="PlayBtn PlayBtnSecondary"
+              onClick={generatePeripheralToken}
+            >
+              Generate Peripheral Token
+            </button>
+
+            {peripheralToken && (
+              <div className="TokenBox">
+                <p className="TokenWarning">
+                  Copy this now. It will not be shown again.
+                </p>
+                <textarea
+                  className="TokenOutput"
+                  readOnly
+                  value={peripheralToken}
+                  rows="4"
+                />
+              </div>
+            )}
+          </div>
+        </section>
+      ) : (
+        <section className="PlayMatch">
+          <div className="PlayHeader">
+            <h1>Chess — Game #{gameId}</h1>
+            <button
+              type="button"
+              className="PlayBtn PlayBtnSecondary"
+              onClick={() => {
+                setGameId(null);
+                setBoardState(null);
+                setMessage("Choose a game or start a new one.");
+                loadMyGames();
+              }}
+            >
+              Back to My Games
+            </button>
+          </div>
+
+          <div className="MatchStatusBar">
+            <span className="TurnIndicator">
+              {game?.status === "completed"
+                ? "Game complete."
+                : game?.status === "draw"
+                ? "Game ended in a draw."
+                : isMyTurn
+                ? `Your turn — You are ${myColor}`
+                : `Opponent's turn — You are ${myColor}`}
+            </span>
+            <span className="StatusMessage">{message}</span>
+          </div>
+
+          <div className="BoardWrapper">
+            <Board boardState={boardState} onMove={handleMove} />
+          </div>
+        </section>
+      )}
+    </div>
+  );
 }
 
 export default PlayPage;

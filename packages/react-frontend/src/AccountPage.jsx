@@ -32,34 +32,61 @@ function AccountPage(){
 	  setPeripheralToken(result.token);
 	};
 
+	const handleLogout = () => {
+		localStorage.removeItem("auth_token");
+		window.location.reload();
+	};
+
 	return (
-		<table className="accountTable">
-			<tbody>
-				<tr><th>Username</th><td>Foo Player</td></tr>
-				<tr><th>Email</th><td>foo@foomail.com</td></tr>
-				<tr><th>Rating</th><td>2400</td></tr>
-			<tr>
-			<td colSpan="2">
-			<section>
-			<h2>Peripheral Access</h2>
+	<div className="AccountPage">
+	<div className="AccountHeader">
+        	<h1>Account</h1>
+        	<button type="button" className="BtnDanger" onClick={handleLogout}>
+        		Log Out
+        	</button>
+      	</div>
 
-			<button onClick={generatePeripheralToken}>
-			Generate 30-Day Token
-			</button>
-
-			{peripheralToken && (
-        		<>
-          		<p>Copy this now. It will not be shown again.</p>
-          		<textarea readOnly value={peripheralToken} rows="6" />
-        		</>
-      			)}
-			</section>
-			</td>
-			</tr>
-			</tbody>
-		</table>
-	);
+      	<table className="AccountTable">
+        <tbody>
+        	<tr>
+        		<th>Username</th>
+            		<td>Foo Player</td>
+          	</tr>
+          	<tr>
+            		<th>Email</th>
+            		<td>foo@foomail.com</td>
+          	</tr>
+          	<tr>
+            		<th>Rating</th>
+            		<td>2400</td>
+          	</tr>
+          	<tr>
+            		<td colSpan="2" className="PeripheralCell">
+              		<section className="PeripheralSection">
+                		<h2>Peripheral Access</h2>
+                		<button type="button" className="BtnPrimary" onClick={generatePeripheralToken}>
+                  			Generate 30-Day Token
+                		</button>
+                {peripheralToken && (
+                  <div className="TokenBox">
+                    <p className="TokenWarning">
+                      Copy this now. It will not be shown again.
+                    </p>
+                    <textarea
+                      className="TokenOutput"
+                      readOnly
+                      value={peripheralToken}
+                      rows="4"
+                    />
+                  </div>
+                )}
+              </section>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
 }
-
 
 export default AccountPage;

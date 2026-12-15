@@ -39,31 +39,69 @@ export const PieceId = Object.freeze({
   EMPTY: 0xFF,
 });
 
+//self explanitory gets type from id
 function getPieceType(pieceId){
-	if(pieceId === 0x00 || 0x10 || 0x07 || 0x17)
+	if(pieceId === 0x00 || pieceId === 0x10 || pieceId === 0x07 || pieceId === 0x17)
 		return `Rook`;
-	if(pieceId === 0x01 || 0x11 || 0x06 || 0x16)
+	if(pieceId === 0x01 || pieceId === 0x11 || pieceId === 0x06 || pieceId === 0x16)
 		return `Knight`;
-	if(pieceId === 0x02 || 0x12 || 0x05 || 0x15)
+	if(pieceId === 0x02 || pieceId === 0x12 || pieceId === 0x05 || pieceId === 0x15)
 		return `Bishop`;
-	if(pieceId === 0x03 || 0x13)
+	if(pieceId === 0x03 || pieceId === 0x13)
 		return `Queen`;
-	if(pieceId === 0x04 || 0x14)
+	if(pieceId === 0x04 || pieceId === 0x14)
 		return `King`;
 	if((pieceId >= 0x08 && pieceId <= 0x0F) || (pieceId >= 0x18 && pieceId <= 0x1F))
 		return `Pawn`;
 	return `NONE`;
 }
 
-//Helper function, tells you if two pieces are opposite teams or same team
-function isEnemy(piece, otherPiece){
-	if((otherPiece >= 17 && piece <= 16) ||
-	(piece >= 17 && otherPiece <= 16)){
+//checks specifically for a PAWN 
+function pawnInRange(piece, fromRow, fromCol, toRow, toCol, oldGame) {
+	//color effects direction
+	const isWhite = piece >= 0x18 && piece <= 0x1F;
+	const direction = isWhite ? -1 : 1;
+	const startingRow = isWhite ? 6 : 1;
+
+	const rowChange = toRow - fromRow;
+	const colChange = toCol - fromCol;
+
+	const targetSquare = toRow * 8 + toCol;
+	const targetPiece = oldGame[targetSquare];
+
+	// Move forward one square
+	if (colChange === 0 && rowChange === direction && targetPiece === PieceId.EMPTY) {
+		return true;
+  	}
+	
+	// First pawn move: two squares
+	if (colChange === 0 && fromRow === startingRow && rowChange === direction * 2 && targetPiece === PieceId.EMPTY) {
+		const middleSquare = (fromRow + direction) * 8 + fromCol;
+
+		return oldGame[middleSquare] === PieceId.EMPTY;
+	}
+
+	// Diagonal capture
+	if (Math.abs(colChange) === 1 && rowChange === direction && isEnemy(piece, targetPiece)) {
 		return true;
 	}
+	
 	return false;
 }
 
+//Helper function, tells you if two pieces are opposite teams or same team
+function isEnemy(piece, otherPiece){
+	if (otherPiece === PieceId.EMPTY) {
+		return false;
+	}
+
+	const pieceIsWhite = piece >= 0x10 && piece <= 0x1F;
+	const otherIsWhite = otherPiece >= 0x10 && otherPiece <= 0x1F;
+
+	return pieceIsWhite !== otherIsWhite;
+}
+
+//checks if there is an open path with no piece for the pieces that need it
 function pathOpen(oldGame, fR, fC, tR, tC){
 	//can step +/- 1 or 0
 	//Moves are either straight or diagonal (for all those that need a path)
@@ -75,7 +113,7 @@ function pathOpen(oldGame, fR, fC, tR, tC){
 	let curCol = fC + cStep;
 
 	//loop until we make it to our target square
-	while(curRow !== toRow || currentCol !== toCol){
+	while(curRow !== tR || curCol !== tC){
 		const idx = (curRow * 8) + curCol;
 		if(oldGame[idx] !== 0Xff) {
 			return false; //not an empty square no path
@@ -87,24 +125,34 @@ function pathOpen(oldGame, fR, fC, tR, tC){
 	return true; //we made it to the target square with no path interferance
 }
 
+//checks if a piece can actually hit the other piece
 function inRange(piece, fromIdx, toIdx, oldGame){
 	const originalRow = Math.floor(fromIdx / 8);
-	const originalCol = fromIdx & 8;
+	const originalCol = fromIdx % 8;
 	const newRow = Math.floor(toIdx / 8);
-	const newCol = toIdx & 8;
+	const newCol = toIdx % 8;
 
 	const rowChange = newRow - originalRow;
 	const absRow = Math.abs(rowChange);
 	const colChange = newCol - originalCol;
 	const absCol = Math.abs(colChange);
 
+	const targetPiece = oldGame[toIdx];
+	
+	if (targetPiece !== PieceId.EMPTY && !isEnemy(piece, targetPiece)) {
+	  return false;
+	}
+
 	switch(getPieceType(piece)){
+		case `Pawn`:
+  			return pawnInRange(piece,originalRow,originalCol,newRow,newCol,oldGame);
 		case `Rook`: //Only cardinal directions
 			if(originalRow !== newRow && originalCol !== newCol){ //one must be the same
 				return false;
 			}
 			return pathOpen(oldGame, originalRow, originalCol, newRow, newCol);
 
+			
 		case `Knight`://only L shape
 			return (absRow === 2 && absCol ===1) || (absRow === 1 && absCol ===2);
 
@@ -115,7 +163,7 @@ function inRange(piece, fromIdx, toIdx, oldGame){
 			return pathOpen(oldGame, originalRow, originalCol, newRow, newCol);
 
 		case `Queen`: //if not diagonal or cardinal
-			if(absRow !== absCol && (iriginalRow !== newRow && originalCol !== newCol)){
+			if(absRow !== absCol && (originalRow !== newRow && originalCol !== newCol)){
 				return false;
 			}
 			return pathOpen(oldGame, originalRow, originalCol, newRow, newCol);
@@ -128,8 +176,122 @@ function inRange(piece, fromIdx, toIdx, oldGame){
 
 }
 
-function castle() {
+//checks piece color type
+function isWhitePiece(piece) {
+	return piece >= 0x10 && piece <= 0x1F;
+}
 
+//helper to find the king
+function findKing(board, whiteKing) {
+	return board.indexOf(whiteKing ? PieceId.WHITE_KING : PieceId.BLACK_KING);
+}
+
+//function for attacking specifically because some pieces attack differently (pawns.. its always pawns.. i hate them)
+function attacksSquare(board, fromSquare, targetSquare) {
+	const piece = board[fromSquare];
+
+	if (piece === PieceId.EMPTY) return false;
+
+	const fromRow = Math.floor(fromSquare / 8);
+	const fromCol = fromSquare % 8;
+	const targetRow = Math.floor(targetSquare / 8);
+	const targetCol = targetSquare % 8;
+
+	const rowChange = targetRow - fromRow;
+	const colChange = targetCol - fromCol;
+	const absRow = Math.abs(rowChange);
+	const absCol = Math.abs(colChange);
+
+	switch (getPieceType(piece)) {
+		case "Pawn": {
+			const direction = isWhitePiece(piece) ? -1 : 1;
+
+			return (rowChange === direction && absCol === 1);
+		}
+
+		case "Knight":
+			return ((absRow === 2 && absCol === 1) || (absRow === 1 && absCol === 2));
+		case "Bishop":
+			return (absRow === absCol && absRow !== 0 &&
+			pathOpen(board, fromRow, fromCol, targetRow, targetCol)
+		);
+
+    		case "Rook":
+      			return ((rowChange === 0 || colChange === 0) && !(rowChange === 0 && colChange === 0) &&
+        			pathOpen(board, fromRow, fromCol, targetRow, targetCol));
+		case "Queen":
+      			return ((rowChange === 0 || colChange === 0 || absRow === absCol) &&
+       				!(rowChange === 0 && colChange === 0) &&
+        			pathOpen(board, fromRow, fromCol, targetRow, targetCol));
+
+    		case "King":
+      			return absRow <= 1 && absCol <= 1;
+
+    		default:
+      			return false;
+  	}
+}
+
+//chekcs if any enemies can attack the king
+export function isKingInCheck(board, kingIsWhite) {
+	const kingSquare = findKing(board, kingIsWhite);
+
+	// A board without its king is never vald.
+	if (kingSquare === -1) return true;
+
+	for (let square = 0; square < 64; square++) {	
+		const piece = board[square];
+
+		if (piece !== PieceId.EMPTY &&
+			isWhitePiece(piece) !== kingIsWhite &&
+			attacksSquare(board, square, kingSquare)
+		) {
+      		return true;
+    		}
+  	}
+
+  	return false;
+}
+
+//Checks if there is any move that a player can make that leaves them out of check
+export function hasAnyLegalMove(board, whitePlayer) {
+	
+	for (let fromSquare = 0; fromSquare < 64; fromSquare++) {
+	const piece = board[fromSquare];
+
+	if (piece === PieceId.EMPTY || isWhitePiece(piece) !== whitePlayer) {
+		continue;
+	}
+
+	for (let toSquare = 0; toSquare < 64; toSquare++) {
+		const target = board[toSquare];
+	
+		if (fromSquare === toSquare || (target !== PieceId.EMPTY && isWhitePiece(target) === whitePlayer) || target === PieceId.WHITE_KING ||target === PieceId.BLACK_KING) {
+			continue;
+  		}
+	
+      		// Promotion is intentionally unavailable for now.
+      		const targetRow = Math.floor(toSquare / 8);
+
+     		 if (getPieceType(piece) === "Pawn" && (targetRow === 0 || targetRow === 7)) {
+     	 	  	continue;
+      		}
+	
+	      	if (!inRange(piece, fromSquare, toSquare, board)) {
+	        	continue;
+	      	}
+	
+	      	const testBoard = Uint8Array.from(board);
+	     	 testBoard[fromSquare] = PieceId.EMPTY;
+	     	 testBoard[toSquare] = piece;
+	
+    	  	if (!isKingInCheck(testBoard, whitePlayer)) {
+    	    	return true;
+    	  	}
+    	}
+  }
+
+  return false;
 }
 
 //General Rules:
@@ -164,7 +326,7 @@ function castle() {
 //	Can move any # of spaces in cardinal or diagonal directions
 //	Needs open path
 
-function validateMove(oldState, newState){
+export function validateMove(oldState, newState){
 	const oldGame = new Uint8Array(oldState);
 	const newGame = new Uint8Array(newState);
 
@@ -180,7 +342,46 @@ function validateMove(oldState, newState){
 	}
 	
 	if(changes.length === 2){
-		return inRange(oldGame[changes[0]], changes[0], changes[1], oldGame);
+ 		const fromSquare = changes.find((square) => oldGame[square] !== PieceId.EMPTY && newGame[square] === PieceId.EMPTY);
+		if (fromSquare === undefined) {
+			return false;
+		}
+
+		const movingPiece = oldGame[fromSquare];
+
+		const toSquare = changes.find((square) => square !== fromSquare && newGame[square] === movingPiece);
+
+		if (toSquare === undefined) {
+			return false;
+		}
+
+		const capturedPiece = oldGame[toSquare];
+
+		if (
+		  capturedPiece === PieceId.WHITE_KING ||
+		  capturedPiece === PieceId.BLACK_KING
+		) {
+		  return false;
+		}
+
+		const targetRow = Math.floor(toSquare / 8);
+
+		if (
+		  getPieceType(movingPiece) === "Pawn" &&
+		  (targetRow === 0 || targetRow === 7)
+		) {
+		  return false;
+		}
+
+		if (!inRange(movingPiece, fromSquare, toSquare, oldGame)) {
+		  return false;
+		}
+
+		// Reject a move that leaves the mover's king in check.
+		return !isKingInCheck(
+		  newGame,
+		  isWhitePiece(movingPiece)
+		);
 	}
 	else if(changes.length === 3){
 		//en passant
@@ -203,3 +404,4 @@ function validateMove(oldState, newState){
 	}
 
 }
+
