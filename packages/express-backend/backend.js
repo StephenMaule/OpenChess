@@ -188,11 +188,13 @@ app.put("/api/updateGame", requireAuth, async (req, res) => {
 	if (opponentInCheck && !opponentHasLegalMove) {
 	  nextStatus = "completed";
 	  winnerId = requesterId;
+	  playerForNextTurn = null;
 	}
 	
 	//game draw?
 	if (!opponentInCheck && !opponentHasLegalMove) {
 	  nextStatus = "draw";
+		playerForNextTurn = null;
 	}
 
 	//otherwise update the game
@@ -219,26 +221,42 @@ app.put("/api/updateGame", requireAuth, async (req, res) => {
   		const loserId = winnerId === player1id ? player2id : player1id;
 	
   	// Simple rating system: +16 winner, -16 loser.
-	//Creates a rank for a user if they dont already have one
-	//if we find an id just update their stats
-  	await pool.query(
-  	  `INSERT INTO user_stats (user_id, wins, losses, draws, rating)
-  	   VALUES ($1, 1, 0, 0, 1216)
-  	   ON CONFLICT (user_id)
-  	   DO UPDATE SET
-  	     wins = user_stats.wins + 1,
-  	     rating = user_stats.rating + 16`,
-  	  [winnerId]
-  	);
+	await pool.query(
+	    `INSERT INTO user_stats (user_id, wins, games_played, rating)
+	     VALUES ($1, 1, 1, 1216)
+	     ON CONFLICT (user_id)
+	     DO UPDATE SET
+	     wins = user_stats.wins + 1,
+	     games_played = user_stats.games_played + 1,
+	     rating = user_stats.rating + 16`,
+	    [winnerId]
+	  );
 
-  	await pool.query(
-    	`INSERT INTO user_stats (user_id, wins, losses, draws, rating)
-     	VALUES ($1, 0, 1, 0, 1184)
-     	ON CONFLICT (user_id)
-     	DO UPDATE SET	
-    	losses = user_stats.losses + 1,
-	rating = GREATEST(0, user_stats.rating - 16)`,
-	[loserId]);}
+	await pool.query(
+	    `INSERT INTO user_stats (user_id, losses, games_played, rating)
+	     VALUES ($1, 1, 1, 1184)
+	     ON CONFLICT (user_id)
+	     DO UPDATE SET
+	     losses = user_stats.losses + 1,
+	     games_played = user_stats.games_played + 1,
+	     rating = GREATEST(0, user_stats.rating - 16)`,
+	    [loserId]
+	  );
+	}
+
+	if (nextStatus === "draw") {
+	  for (const playerId of [player1id, player2id]) {
+	    await pool.query(
+	      `INSERT INTO user_stats (user_id, draws, games_played, rating)
+	       VALUES ($1, 1, 1, 1200)
+	       ON CONFLICT (user_id)
+	       DO UPDATE SET
+	       draws = user_stats.draws + 1,
+	       games_played = user_stats.games_played + 1`,
+	      [playerId]
+	    );
+	  }
+	}
 
 	return res.json({
 		success: true,

@@ -84,12 +84,14 @@ function Piece({piece}) {
 	const handleDrag = (evt) => {
 		evt.dataTransfer.setData('text/plain', String(piece));
 	};
+	
+	const isBlack = piece >= 0x00 && piece <= 0x0F;
 
 	return (
 		<div
 		draggable={true}
 		onDragStart={handleDrag}
-		className="w-12 h-12 flex items-center justify-center text-4xl cursor-grab active:cursor-grabbing select-none transition-opacity duration-200 hover:scale-105">
+		className={`w-12 h-12 flex items-center justify-center text-4xl cursor-grab active:cursor-grabbing select-none transition-opacity duration-200 hover:scale-105 ${isBlack ? "text-black" : "text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]"}`}>
 		{symbols[piece]}
 		</div>
 	);
