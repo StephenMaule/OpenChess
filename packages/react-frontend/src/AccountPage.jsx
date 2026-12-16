@@ -1,10 +1,17 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import "./AccountPage.css";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL ?? "http://localhost:8080";
 
-function AccountPage(){
+function AccountPage() {
 	const [peripheralToken, setPeripheralToken] = useState("");
+	const [user, setUser] = useState(null);
+	const [loading, setLoading] = useState(true);
+
+	const handleLogout = () => {
+		localStorage.removeItem("auth_token");
+		window.location.reload();
+	};
 
 	//generates a peripheral token uers (lasts 30 days)
 	const generatePeripheralToken = async () => {
@@ -32,10 +39,35 @@ function AccountPage(){
 	  setPeripheralToken(result.token);
 	};
 
-	const handleLogout = () => {
-		localStorage.removeItem("auth_token");
-		window.location.reload();
-	};
+	useEffect(() => {
+	const loadUser = async () => {
+		const token = localStorage.getItem("auth_token");
+		if (!token) {
+	        	setLoading(false);
+	        	return;
+	      	}
+	
+	      	try {
+	        	const response = await fetch(`${BACKEND_URL}/api/validate`, {
+	          		headers: {
+	            		Authorization: `Bearer ${token}`,
+	          		},
+	        	});
+	
+	        	if (response.ok) {
+	          		const result = await response.json();
+	          		setUser(result.user); 
+	        	}
+	      	} catch (err) {
+	        	console.error("Failed to load user:", err);
+	      	} finally {
+	        	setLoading(false);
+	      	}
+	    	};
+	
+    		loadUser();
+  	}, []);
+
 
 	return (
 	<div className="AccountPage">
@@ -50,15 +82,11 @@ function AccountPage(){
         <tbody>
         	<tr>
         		<th>Username</th>
-            		<td>Foo Player</td>
+            		<td> {user?.username}</td>
           	</tr>
           	<tr>
-            		<th>Email</th>
-            		<td>foo@foomail.com</td>
-          	</tr>
-          	<tr>
-            		<th>Rating</th>
-            		<td>2400</td>
+            		<th>ID</th>
+            		<td> {user?.id}</td>
           	</tr>
           	<tr>
             		<td colSpan="2" className="PeripheralCell">

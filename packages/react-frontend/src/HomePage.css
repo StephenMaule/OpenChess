@@ -1,7 +1,3 @@
-
-
-
-/*Defines the main grid everything is placed in*/
 .HomeGrid {
 	display: grid;
 	padding: 32px;
@@ -13,7 +9,7 @@
 }
 
 .HomePageText {
-	color: white; /*For now, background dark?*/
+	color: white; 
 	text-align: center;
 	font-size: 1em; /*1 * 16 = 16`px*/
 	font-family: "Times New Roman", Times, serif;

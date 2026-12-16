@@ -102,9 +102,9 @@ function PlayPage() {
 	const loadGame = async (id = gameId) => {
 		try {
 			const response = await fetch(`${BACKEND_URL}/api/getGame/${id}`,
- 			 {
-  			  headers: {Authorization: `Bearer ${localStorage.getItem("auth_token")}`,},
-			 });
+ 			{
+  				headers: {Authorization: `Bearer ${localStorage.getItem("auth_token")}`,},
+			});
 
 			const game = await response.json();
 			if (!response.ok) {
@@ -241,100 +241,82 @@ function PlayPage() {
  	 	return () => clearInterval(pollId);
 	}, [gameId]);
 
-  return (
-    <div className="PlayPage">
-      {!gameId ? (
-        <section className="PlayLobby">
-          <div className="PlayHeader">
-            <h1>Play Chess</h1>
-            <button type="button" className="PlayBtn" onClick={createGame}>
-              + Start New Game
-            </button>
-          </div>
+	return (
+	<div className="PlayPage">
+	{!gameId ? (
+	<section className="PlayLobby">
+        <div className="PlayHeader">
+        	<h1>Play Chess</h1>
+        	<button type="button" className="PlayBtn" onClick={createGame}>
+             		+ Start New Game
+            	</button>
+          	</div>
 
-          <p className="PlaySubtitle">{message}</p>
+          	<p className="PlaySubtitle">{message}</p>
 
-          <div className="PlayCard">
-            <h2>Latest Live Game</h2>
-            {!latestLiveGame ? (
-              <p className="MutedText">No active games in progress.</p>
-            ) : (
-              <div className="LiveGameRow">
-                <div className="LiveGameInfo">
-                  <span className="GameTitle">Game #{latestLiveGame.gameid}</span>
-                  <span className="GameBadge">In Progress</span>
-                </div>
-                <button
-                  type="button"
-                  className="PlayBtn"
-                  onClick={() => openGame(latestLiveGame.gameid)}
-                >
-                  Resume Game
-                </button>
-              </div>
-            )}
-          </div>
+          	<div className="PlayCard">
+            		<h2>Latest Live Game</h2>
+            		{!latestLiveGame ? (
+            			<p className="MutedText">No active games in progress.</p>) 
+				: (<div className="LiveGameRow">
+                		   	<div className="LiveGameInfo">
+                  				<span className="GameTitle">Game #{latestLiveGame.gameid}</span>
+                  			<span className="GameBadge">In Progress</span>
+               				</div>
+                		<button type="button" className="PlayBtn" onClick={() => openGame(latestLiveGame.gameid)}>
+                  			Resume Game
+                		</button>
+              			</div>
+            		)}
+          	</div>
 
-          <div className="PlayCard">
-            <h2>Peripheral Access</h2>
-            <button
-              type="button"
-              className="PlayBtn PlayBtnSecondary"
-              onClick={generatePeripheralToken}
-            >
-              Generate Peripheral Token
-            </button>
+          	<div className="PlayCard">
+          		<h2>Peripheral Access</h2>
+            	<button type="button" className="PlayBtn PlayBtnSecondary" onClick={generatePeripheralToken}>
+            		Generate Peripheral Token
+            	</button>
 
-            {peripheralToken && (
-              <div className="TokenBox">
-                <p className="TokenWarning">
-                  Copy this now. It will not be shown again.
-                </p>
-                <textarea
-                  className="TokenOutput"
-                  readOnly
-                  value={peripheralToken}
-                  rows="4"
-                />
-              </div>
-            )}
-          </div>
+            	{peripheralToken && (
+			<div className="TokenBox">
+				<p className="TokenWarning">
+        	       			Copy this now. It will not be shown again.
+        	       		</p>
+        	       		<textarea className="TokenOutput" readOnly value={peripheralToken} rows="4"/>
+        	 	</div>
+        	)}
+          	</div>
         </section>
-      ) : (
+      	) : (
         <section className="PlayMatch">
-          <div className="PlayHeader">
-            <h1>Chess — Game #{gameId}</h1>
-            <button
-              type="button"
-              className="PlayBtn PlayBtnSecondary"
-              onClick={() => {
-                setGameId(null);
-                setBoardState(null);
-                setMessage("Choose a game or start a new one.");
-                loadMyGames();
-              }}
-            >
-              Back to My Games
-            </button>
-          </div>
+        	<div className="PlayHeader">
+        		<h1>Chess — Game #{gameId}</h1>
+        		<button type="button" className="PlayBtn PlayBtnSecondary" onClick={() => {
+                		setGameId(null);
+                		setBoardState(null);
+              			setMessage("Choose a game or start a new one.");
+                		loadMyGames();
+              		}}>
+        			Back to My Games
+            		</button>
+          	</div>
 
-          <div className="MatchStatusBar">
-            <span className="TurnIndicator">
-              {game?.status === "completed"
+        <div className="MatchStatusBar">
+        	<span className="TurnIndicator">
+        	{game?.status === "completed"
                 ? "Game complete."
                 : game?.status === "draw"
                 ? "Game ended in a draw."
                 : isMyTurn
                 ? `Your turn — You are ${myColor}`
                 : `Opponent's turn — You are ${myColor}`}
-            </span>
-            <span className="StatusMessage">{message}</span>
-          </div>
+       </span>
+       <span className="StatusMessage">{message}</span>
+       </div>
 
-          <div className="BoardWrapper">
-            <Board boardState={boardState} onMove={handleMove} />
-          </div>
-        </section>
+       <div className="BoardWrapper">
+       		<Board boardState={boardState} onMove={handleMove} />
+       </div>
+       </section>
       )}
     </div>
   );

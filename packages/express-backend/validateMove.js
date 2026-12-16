@@ -242,11 +242,9 @@ export function isKingInCheck(board, kingIsWhite) {
 	for (let square = 0; square < 64; square++) {	
 		const piece = board[square];
 
-		if (piece !== PieceId.EMPTY &&
-			isWhitePiece(piece) !== kingIsWhite &&
-			attacksSquare(board, square, kingSquare)
+		if (piece !== PieceId.EMPTY && isWhitePiece(piece) !== kingIsWhite && attacksSquare(board, square, kingSquare)
 		) {
-      		return true;
+      			return true;
     		}
   	}
 
@@ -257,41 +255,40 @@ export function isKingInCheck(board, kingIsWhite) {
 export function hasAnyLegalMove(board, whitePlayer) {
 	
 	for (let fromSquare = 0; fromSquare < 64; fromSquare++) {
-	const piece = board[fromSquare];
+		const piece = board[fromSquare];
 
-	if (piece === PieceId.EMPTY || isWhitePiece(piece) !== whitePlayer) {
-		continue;
-	}
-
-	for (let toSquare = 0; toSquare < 64; toSquare++) {
-		const target = board[toSquare];
-	
-		if (fromSquare === toSquare || (target !== PieceId.EMPTY && isWhitePiece(target) === whitePlayer) || target === PieceId.WHITE_KING ||target === PieceId.BLACK_KING) {
+		if (piece === PieceId.EMPTY || isWhitePiece(piece) !== whitePlayer) {
 			continue;
-  		}
-	
-      		// Promotion is intentionally unavailable for now.
-      		const targetRow = Math.floor(toSquare / 8);
+		}
 
-     		 if (getPieceType(piece) === "Pawn" && (targetRow === 0 || targetRow === 7)) {
-     	 	  	continue;
-      		}
+		for (let toSquare = 0; toSquare < 64; toSquare++) {
+			const target = board[toSquare];
 	
-	      	if (!inRange(piece, fromSquare, toSquare, board)) {
-	        	continue;
-	      	}
+			if (fromSquare === toSquare || (target !== PieceId.EMPTY && isWhitePiece(target) === whitePlayer) || target === PieceId.WHITE_KING ||target === PieceId.BLACK_KING) {
+				continue;
+  			}
 	
-	      	const testBoard = Uint8Array.from(board);
-	     	 testBoard[fromSquare] = PieceId.EMPTY;
-	     	 testBoard[toSquare] = piece;
-	
-    	  	if (!isKingInCheck(testBoard, whitePlayer)) {
-    	    	return true;
-    	  	}
-    	}
-  }
+      			// Promotion is intentionally unavailable for now.
+      			const targetRow = Math.floor(toSquare / 8);
 
-  return false;
+     			 if (getPieceType(piece) === "Pawn" && (targetRow === 0 || targetRow === 7)) {
+     	 		  	continue;
+      			}
+	
+	     	 	if (!inRange(piece, fromSquare, toSquare, board)) {
+	        		continue;
+	      		}
+	
+	      		const testBoard = Uint8Array.from(board);
+	     	 	testBoard[fromSquare] = PieceId.EMPTY;
+	     	 	testBoard[toSquare] = piece;
+	
+    	  		if (!isKingInCheck(testBoard, whitePlayer)) {
+    	    			return true;
+    	  		}
+    		}
+  	}
+  	return false;
 }
 
 //General Rules:
@@ -357,31 +354,22 @@ export function validateMove(oldState, newState){
 
 		const capturedPiece = oldGame[toSquare];
 
-		if (
-		  capturedPiece === PieceId.WHITE_KING ||
-		  capturedPiece === PieceId.BLACK_KING
-		) {
-		  return false;
+ 		if(capturedPiece === PieceId.WHITE_KING || capturedPiece === PieceId.BLACK_KING) {
+			return false;
 		}
 
 		const targetRow = Math.floor(toSquare / 8);
 
-		if (
-		  getPieceType(movingPiece) === "Pawn" &&
-		  (targetRow === 0 || targetRow === 7)
-		) {
-		  return false;
+		if (getPieceType(movingPiece) === "Pawn" && (targetRow === 0 || targetRow === 7)) {
+			return false;
 		}
 
 		if (!inRange(movingPiece, fromSquare, toSquare, oldGame)) {
-		  return false;
+			return false;
 		}
 
 		// Reject a move that leaves the mover's king in check.
-		return !isKingInCheck(
-		  newGame,
-		  isWhitePiece(movingPiece)
-		);
+		return !isKingInCheck(newGame,isWhitePiece(movingPiece));
 	}
 	else if(changes.length === 3){
 		//en passant
@@ -389,14 +377,14 @@ export function validateMove(oldState, newState){
 		// captured pawn must move exactly 2 ranks in ONE turn (starting 2 advancement)
 		// capture must be done after captured pawn makes its 2 square move or en passant is no longer possible
 
-		return false;// for now
+		return false;// for now No implementation
 	}	
 	else if(changes.length === 4){
 		//castle
 		//check havent used or moved pieces
 		//check path open
 		//go
-		return false;// for now
+		return false;// for now No implementation
 	}
 	else{
 		//invalid

@@ -30,7 +30,6 @@
   font-size: 0.95rem;
 }
 
-/* Inner dark cards matching #252525 table background */
 .PlayCard {
   background: #252525;
   border: 1px solid #3f3f3f;
@@ -55,7 +54,6 @@
   font-size: 0.95rem;
 }
 
-/* Latest Live Game Row */
 .LiveGameRow {
   display: flex;
   justify-content: space-between;
@@ -87,7 +85,6 @@
   font-size: 0.78rem;
 }
 
-/* Active Match View */
 .MatchStatusBar {
   display: flex;
   justify-content: space-between;
@@ -120,7 +117,6 @@
   padding: 16px;
 }
 
-/* Buttons matching #6b6b6b rounded style */
 .PlayPage .PlayBtn {
   padding: 9px 16px;
   border: none;
@@ -145,7 +141,6 @@
   background: #3d3d3d;
 }
 
-/* Peripheral Token Output */
 .TokenBox {
   margin-top: 14px;
 }
